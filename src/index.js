@@ -1,4 +1,3 @@
-
 export default {
   async fetch(request, env) {
     const corsHeaders = {
@@ -26,7 +25,7 @@ export default {
     if (request.method === "GET") {
       return json({
         success: true,
-        message: "Naija Status Hub AI backend is running."
+        message: "Naija Status Hub Groq AI backend is running."
       });
     }
 
@@ -34,8 +33,10 @@ export default {
       return json({ error: "Method not allowed." }, 405);
     }
 
-    if (!env.OPENAI_API_KEY) {
-      return json({ error: "AI service is not configured." }, 500);
+    if (!env.GROQ_API_KEY) {
+      return json({
+        error: "Groq API key is not configured."
+      }, 500);
     }
 
     try {
@@ -43,26 +44,39 @@ export default {
       const prompt = String(body.prompt || "").trim();
 
       if (!prompt) {
-        return json({ error: "Please enter a prompt." }, 400);
+        return json({
+          error: "Please enter a prompt."
+        }, 400);
       }
 
       if (prompt.length > 4000) {
-        return json({ error: "Your prompt is too long." }, 400);
+        return json({
+          error: "Your prompt is too long."
+        }, 400);
       }
 
       const response = await fetch(
-        "https://api.openai.com/v1/responses",
+        "https://api.groq.com/openai/v1/chat/completions",
         {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
+            "Authorization": `Bearer ${env.GROQ_API_KEY}`,
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            model: "gpt-4.1-mini",
-            instructions:
-              "You are Naija Status Hub AI, a helpful social media assistant. Create engaging captions, Nigerian Pidgin content, advertisements, hashtags and social media ideas. Follow the user's requested tone and language.",
-            input: prompt
+            model: "openai/gpt-oss-20b",
+            messages: [
+              {
+                role: "system",
+                content: "You are Naija Status Hub AI, a professional social media assistant. Create original, engaging captions, Nigerian Pidgin content, advertisements, hashtags and social media ideas. Follow the user's requested tone, platform and language. Avoid repeating the user's input as the entire answer. Give useful, creative and natural results."
+              },
+              {
+                role: "user",
+                content: prompt
+              }
+            ],
+            temperature: 0.7,
+            max_completion_tokens: 1200
           })
         }
       );
@@ -71,13 +85,16 @@ export default {
 
       if (!response.ok) {
         return json({
-          error: "AI request failed. Please try again."
+          error: "Groq AI request failed. Please try again.",
+          provider_status: response.status
         }, response.status);
       }
 
       return json({
         success: true,
-        result: result.output_text || "No response generated."
+        result:
+          result.choices?.[0]?.message?.content ||
+          "No response generated."
       });
 
     } catch (error) {
