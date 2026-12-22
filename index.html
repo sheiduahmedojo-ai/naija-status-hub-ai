@@ -99,11 +99,22 @@ captions(v){
  const f=field('textarea','Describe your post',idea),to=select('Tone',Object.keys(T)),len=select('Length',Object.keys(EXTRA)),n=select('Number of captions',['3 captions','2 captions','1 caption']),out=el('div');
  to.value=tone;let plat='WhatsApp';
  const ps=el('div',{className:'row'},...PLATS.map(([name,i])=>{const b=button('',x=>{plat=name;[...ps.children].forEach(c=>c.classList.toggle('on',c===x))},name===plat?'on':'');b.append(ic(i,'brands'),' '+name);return b}));
- v.append(...title('Caption generator','Built-in templates. Pick a platform, tone and length.'),el('div',{className:'form'},f,ps,to,len,n,button('Generate captions',()=>{
+ v.append(...title('Caption generator','Built-in templates. Pick a platform, tone and length.'),el('div',{className:'form'},f,ps,to,len,n,button('button('Generate captions',async()=>{
   idea=f.value.trim();tone=to.value;out.textContent='';
   if(!idea)return toast('Describe your post first');
-  const make=x=>{let s=x.replace('{t}',()=>idea);s=s[0].toUpperCase()+s.slice(1)+EXTRA[len.value];return plat==='WhatsApp'?s:s+'\n#Naija #'+plat};
-  const all=T[tone].map(make);
+  
+const response=await fetch('https://naija-status-hub-api.ahditech01.workers.dev',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({
+    prompt:`Create ${parseInt(n.value)} original social media captions for ${plat}. Topic: ${idea}. Tone: ${tone}. Length: ${len.value}. Make each caption engaging, natural and different. Use Nigerian Pidgin where appropriate. Number each caption on a separate line. Do not add introductions or explanations.`
+  })
+});
+const data=await response.json();
+if(!response.ok||!data.success)return toast(data.error||'AI generation failed. Please try again.');
+const all=String(data.result||'').split(/\n+/).map(s=>s.replace(/^\s*(?:\d+[\).\-\s]+|[-*]\s*)/,'').trim()).filter(Boolean);
+if(!all.length)return toast('No captions were generated. Please try again.');
+
   all.slice(0,parseInt(n.value)).forEach(c=>{log(c);out.append(card(c,{again:old=>all[(all.indexOf(old)+1)%all.length]}))})},'go')),out)},
 hashtags(v){
  const f=field('input','Topic or niche, e.g. Kano fashion'),out=el('div');
