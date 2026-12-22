@@ -99,7 +99,7 @@ captions(v){
  const f=field('textarea','Describe your post',idea),to=select('Tone',Object.keys(T)),len=select('Length',Object.keys(EXTRA)),n=select('Number of captions',['3 captions','2 captions','1 caption']),out=el('div');
  to.value=tone;let plat='WhatsApp';
  const ps=el('div',{className:'row'},...PLATS.map(([name,i])=>{const b=button('',x=>{plat=name;[...ps.children].forEach(c=>c.classList.toggle('on',c===x))},name===plat?'on':'');b.append(ic(i,'brands'),' '+name);return b}));
- v.append(...title('Caption generator','Built-in templates. Pick a platform, tone and length.'),el('div',{className:'form'},f,ps,to,len,n,button('button('Generate captions',async()=>{
+ v.append(...title('Caption generator','Built-in templates. Pick a platform, tone and length.'),el('div',{className:'form'},f,ps,to,len,n,button('Generate captions',async()=>{
   idea=f.value.trim();tone=to.value;out.textContent='';
   if(!idea)return toast('Describe your post first');
   
