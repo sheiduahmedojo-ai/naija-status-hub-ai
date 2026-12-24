@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naija Status Hub</title>
+<meta name="claude:search" content="Naija Status Hub is a dark dashboard for making social media captions, hashtags and memes, including Nigerian Pidgin. It has templates, saved content, history and an assistant.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/fontawesome.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/solid.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/js/brands.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0B1020;--s:#11182A;--c:#171F35;--p:#8057F5;--l:#A78BFA;--b:#38BDF8;--t:#F8FAFC;--m:#94A3B8;--e:#29334B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--t);background:var(--c);border:1px solid var(--e);border-radius:10px;padding:10px 12px;max-width:100%}
+button{cursor:pointer;transition:.2s}button:hover{border-color:var(--l)}
+:focus-visible{outline:2px solid var(--b)}
+input,select,textarea{width:100%}
+.go{background:linear-gradient(100deg,var(--p),#5b6cf5);border:0;font-weight:600;width:100%}
+header{position:sticky;top:0;z-index:2;background:var(--s);border-bottom:1px solid var(--e);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;gap:10px;align-items:center;font-weight:700}
+header .logo{color:var(--p);font-size:22px}
+main{padding:16px 16px 100px;max-width:960px;margin:auto}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:16px;margin:22px 0 10px}p{color:var(--m);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:10px;text-align:left;padding:14px;border-radius:14px}
+.tile svg{font-size:20px;color:var(--b)}
+.card{background:var(--c);border:1px solid var(--e);border-radius:14px;padding:14px;margin-bottom:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+.form{display:grid;gap:10px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.row button{padding:7px 10px;font-size:14px}
+.on{border-color:var(--p)!important;background:#2a2260!important}
+nav{position:fixed;z-index:3;bottom:0;left:0;right:0;background:var(--s);border-top:1px solid var(--e);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;border-radius:0;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--m);padding:9px 2px}
+nav button svg{font-size:18px}nav button.on{color:var(--t)}nav .wide,#fold{display:none}
+nav.open{grid-template-columns:repeat(3,1fr)}nav.open .wide{display:flex}
+canvas{width:100%;max-width:440px;display:block;border-radius:14px}
+@media(min-width:800px){
+body{padding-left:220px}body.mini{padding-left:68px}
+nav,nav.open{top:0;right:auto;width:220px;display:flex;flex-direction:column;padding:8px}
+nav button,nav .wide{display:flex;flex-direction:row;font-size:14px;gap:12px;padding:11px 14px;border-radius:10px}
+#fold{display:flex}#more{display:none}
+.mini nav{width:68px}.mini nav span{display:none}
+main{padding:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><i class="fa-solid fa-comment-dots logo"></i>Naija Status Hub</header>
+<nav id="nav"></nav><main id="view"></main>
+<script>
+const $=s=>document.querySelector(s);
+const PAGES=[['home','Home','house'],['captions','Captions','pen'],['meme','Memes','image'],['saved','Saved','bookmark'],['hashtags','Hashtags','hashtag'],['templates','Templates','table-cells-large'],['assistant','AI Assistant','wand-magic-sparkles'],['history','History','clock-rotate-left'],['invite','Invite Friends','user-plus'],['settings','Settings','gear']];
+const PLATS=[['TikTok','tiktok'],['Instagram','instagram'],['WhatsApp','whatsapp'],['Facebook','facebook'],['YouTube','youtube'],['X','x-twitter'],['LinkedIn','linkedin']];
+const T={
+'Nigerian Pidgin':['{t} don land. Make una no vex 😎','Na {t} we dey on top today 🔥','E no easy, but {t} don show ✨'],
+Funny:['Me and {t}: a love story my account balance did not approve 😂','I came for one thing. I left with {t}.','Warning: I will talk about {t} all day.'],
+Motivational:['Small steps still move you forward. Today: {t}.','{t} started as an idea. Keep going 💪','Show up, even when nobody is clapping. {t}.'],
+Romantic:['{t} is sweet, but you are sweeter ❤️','Every moment with {t} feels better with you.','My heart, my peace, and a little {t} 🌹'],
+Professional:['Pleased to share an update: {t}.','Proud of the work behind {t}.','Announcing {t}. More details soon.'],
+Business:['Now available: {t}. Send a message to order 📩','Quality {t}, fair price. DM us today.','Looking for {t}? You have found the right place.'],
+Savage:['{t}. Your opinion was not on the invite list.','Watch from afar, {t} no be for everybody 😌','I no dey explain. {t} speaks.'],
+Inspirational:['Let {t} remind you how far you have come.','Every big story has a day like this: {t}.','{t}: proof that patience pays 🌱']};
+const EXTRA={Short:'',Medium:'\nWetin you think? Drop am for comments 👇',Long:'\nThis one carry plenty story, effort and small small wahala.\nShare with person wey need to see am 👇'};
+const TEMPS=[['WhatsApp status','Good morning','New day, new grace. Make your own shine today ☀️'],['Instagram captions','Outfit of the day','Dressed like the testimony never come, but e dey road ✨'],['TikTok captions','Watch to the end','If you skip, you go miss the main gist 👀'],['Business promotions','Weekend offer','Weekend offer on [product]! Order before Sunday. Send a message 📩'],['Product advertisements','New arrival','Just landed: [product] for [price]. Delivery available in [area].'],['Birthday messages','Birthday wish','Happy birthday [name]! May this new age bring you joy and open doors 🎉'],['Romantic messages','For my person','[name], na you dey make ordinary day sweet ❤️'],['Motivational posts','Keep going','Slow progress still be progress. No stop 💪'],['Funny posts','Salary wahala','My salary came to greet me and left the same day 😂'],['Professional announcements','New role','I am happy to share that I have started as [role] at [company].']];
+const MEMES=[['Sleep','ME WEY SAY I GO SLEEP EARLY','3AM, STILL DEY PRESS PHONE'],['Data','ME: I NO GO WATCH VIDEO','MY DATA: E DON FINISH'],['Food','MUM: THERE IS RICE AT HOME','THE RICE: STILL IN THE MARKET']];
+let mem={},idea='';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))||[]}catch(e){return mem[k]||[]}};
+const put=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('This browser could not save')}};
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+const ic=(n,f='solid')=>el('i',{className:`fa-${f} fa-${n}`});
+const button=(label,fn,cls='')=>el('button',{className:cls,onclick:e=>fn(e.currentTarget)},label);
+function toast(m){const t=el('div',{className:'card',role:'status'},m);t.style.cssText='position:fixed;left:16px;right:16px;bottom:90px;z-index:5;max-width:360px;margin:auto';document.body.append(t);setTimeout(()=>t.remove(),1800)}
+function link(url){const a=el('a',{href:url,target:'_blank',rel:'noopener'});document.body.append(a);a.click();a.remove()}
+const wa=t=>link('https://wa.me/?text='+encodeURIComponent(t));
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Copied'),()=>toast('Press and hold the text to copy'));
+const share=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):copy(t);
+const log=t=>put('nshH',[t,...get('nshH')].slice(0,30));
+
+const AI_ENDPOINT='https://naija-status-hub-api.ahditech01.workers.dev';
+async function generateAI(prompt){
+ const response=await fetch(AI_ENDPOINT,{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({prompt})
+ });
+ let data;
+ try{data=await response.json()}catch(e){throw new Error('The AI server returned an unreadable response.')}
+ if(!response.ok||data.success===false){
+  throw new Error(data.error||data.message||`AI server error (${response.status}).`);
+ }
+ const result=data.result??data.response??data.text??data.content??data.output??data.choices?.[0]?.message?.content;
+ if(typeof result!=='string'||!result.trim()){
+  throw new Error('The server connected, but did not return generated text. Check the Groq response format in worker.js.');
+ }
+ return result.trim();
+}
+
+function card(text,opt={}){
+ const body=el('div',{contentEditable:'true',textContent:text}),now=()=>body.innerText;
+ const row=el('div',{className:'row'},button('Copy',()=>copy(now())),button('WhatsApp',()=>wa(now())),button('Share',()=>share(now())));
+ if(opt.i!==undefined){body.onblur=()=>{const s=get('nsh');s[opt.i]=now();put('nsh',s)};
+  row.append(button('Delete',()=>{const s=get('nsh');s.splice(opt.i,1);put('nsh',s);go('saved')}))}
+ else row.append(button('Save',()=>{put('nsh',[now(),...get('nsh')]);toast('Saved')}));
+ if(opt.again)row.append(button('Regenerate',()=>body.textContent=opt.again(now())));
+ return el('div',{className:'card'},body,row)}
+function field(tag,label,value=''){const f=el(tag,{placeholder:label,ariaLabel:label});f.value=value;return f}
+function select(label,list){const s=el('select',{ariaLabel:label});list.forEach(x=>s.add(new Option(x)));return s}
+const title=(h,p)=>[el('h1',{textContent:h}),el('p',{textContent:p})];
+const h2=t=>el('h2',{textContent:t});
+const tile=(label,icon,fn)=>button('',fn,'tile');
+const tiles=list=>el('div',{className:'grid'},...list.map(([l,i,fn])=>{const b=tile(l,i,fn);b.append(ic(i),l);return b}));
+let tone='Nigerian Pidgin';
+const VIEWS={
+home(v){
+ const f=field('textarea','Wetin your post be about?');
+ v.append(...title('Welcome to Naija Status Hub','Create better content. Grow your audience. Make every post count.'),
+ el('div',{className:'form'},f,button('Generate caption',()=>{idea=f.value;go('captions')},'go')),
+ tiles([['Captions','pen',()=>go('captions')],['Hashtags','hashtag',()=>go('hashtags')],['Create memes','image',()=>go('meme')],['AI Assistant','wand-magic-sparkles',()=>go('assistant')],['Business ads','bullhorn',()=>{tone='Business';go('captions')}],['WhatsApp status','comment',()=>go('templates')]]),
+ h2('Categories'),el('div',{className:'row'},...Object.keys(T).map(k=>button(k,()=>{tone=k;go('captions')}))),
+ h2('Featured templates'),...TEMPS.slice(0,2).map(t=>card(t[2])),
+ h2('Recent activity'),...(get('nshH').length?get('nshH').slice(0,3).map(t=>card(t)):[el('p',{textContent:'Your new captions and hashtags will show here.'})]),
+ h2('Share the hub'),tiles([['Invite friends','user-plus',()=>go('invite')]]))},
+captions(v){
+ const f=field('textarea','Describe your post',idea),to=select('Tone',Object.keys(T)),len=select('Length',Object.keys(EXTRA)),n=select('Number of captions',['3 captions','2 captions','1 caption']),out=el('div');
+ to.value=tone;let plat='WhatsApp';
+ const ps=el('div',{className:'row'},...PLATS.map(([name,i])=>{const b=button('',x=>{plat=name;[...ps.children].forEach(c=>c.classList.toggle('on',c===x))},name===plat?'on':'');b.append(ic(i,'brands'),' '+name);return b}));
+ v.append(...title('Caption generator','Built-in templates. Pick a platform, tone and length.'),el('div',{className:'form'},f,ps,to,len,n,button('Generate captions',async()=>{
+  idea=f.value.trim();tone=to.value;out.textContent='';
+  if(!idea)return toast('Describe your post first');
+  
+let generated;
+try{
+ generated=await generateAI(
+  `Create ${parseInt(n.value)} original social media captions for ${plat}. Topic: ${idea}. Tone: ${tone}. Length: ${len.value}. Make each caption engaging, natural and different. Use Nigerian Pidgin where appropriate. Number each caption on a separate line. Do not add introductions or explanations.`
+ );
+}catch(error){toast(error.message||'AI generation failed. Please try again.');return}
+const all=generated.split(/\n+/).map(s=>s.replace(/^\s*(?:\d+[\).\-\s]+|[-*]\s*)/,'').trim()).filter(Boolean);
+if(!all.length)return toast('The AI returned an empty response. Please try again.');
+
+  all.slice(0,parseInt(n.value)).forEach(c=>{log(c);out.append(card(c,{again:old=>all[(all.indexOf(old)+1)%all.length]}))})},'go')),out)},
+hashtags(v){
+ const f=field('input','Topic or niche, e.g. Kano fashion'),out=el('div');
+ v.append(...title('Hashtag generator','Ideas from your topic. These are not live trend data.'),el('div',{className:'form'},f,button('Generate hashtags',()=>{
+  const w=f.value.match(/[\p{L}\p{N}]+/gu);out.textContent='';if(!w)return toast('Type a topic first');const k=w.join('');
+  [['Niche',`#${k} #${k}Lovers #${k}Community`],['Content',w.map(x=>'#'+x).join(' ')+` #${k}Daily`],['Business',`#${k}ForSale #${k}Vendor #ShopNaija`],['Broad','#Naija #Nigeria #NaijaCreators']].forEach(([g,t])=>{log(t);out.append(h2(g),card(t),el('div',{className:'row'},...t.split(' ').map(x=>button(x,()=>copy(x)))))})},'go')),out)},
+templates(v){
+ const s=select('Category',['All categories',...new Set(TEMPS.map(t=>t[0]))]),out=el('div');
+ const draw=()=>{out.textContent='';TEMPS.filter(t=>s.selectedIndex===0||t[0]===s.value).forEach(t=>{const c=card(t[2]);out.append(h2(t[1]),el('p',{textContent:t[0]+'. Tap the text to customise it.'}),c)})};
+ s.onchange=draw;v.append(...title('Templates','Fill in the parts in [brackets].'),s,out);draw()},
+assistant(v){
+ const out=el('div'),f=field('textarea','Ask for an advert, rewrite or content idea');
+ let chat=[],busy=false;
+ const send=button('Send',async()=>{
+  const q=f.value.trim();
+  if(!q||busy)return;
+  busy=true;f.value='';
+  const userCard=el('div',{className:'card on'},q);
+  const answer=el('div',{className:'card'},'Thinking…');
+  out.append(userCard,answer);
+  try{
+   const conversation=chat.map(m=>`${m.role==='user'?'User':'Assistant'}: ${m.content}`).join('\n\n');
+   const prompt=`You are the helpful AI assistant inside Naija Status Hub, a Nigerian social-media content creation platform. Help with captions, Nigerian Pidgin, hashtags, memes, business adverts, marketing messages and content ideas. Be practical, friendly and clear. Use Nigerian context where relevant. Do not claim to have performed actions you cannot perform.\n\n${conversation?`Previous conversation:\n${conversation}\n\n`:''}User: ${q}\n\nAssistant:`;
+   const reply=await generateAI(prompt);
+   answer.textContent=reply;
+   chat=[...chat,{role:'user',content:q},{role:'assistant',content:reply}];
+   answer.append(el('div',{className:'row'},button('Copy',()=>copy(reply))));
+  }catch(error){
+   answer.textContent=error.message||'The AI assistant could not reply. Please try again.';
+  }finally{busy=false}
+ },'go');
+ v.append(...title('AI Assistant','Ask Groq AI for adverts, rewrites, captions and content ideas.'),
+  el('div',{className:'row'},...['Write a WhatsApp advert for my shoes','Give me 5 content ideas for a food seller'].map(p=>button(p,()=>{f.value=p}))),
+  out,el('div',{className:'form'},f,send,button('New conversation',()=>go('assistant'))));
+},
+meme(v){
+ const cv=el('canvas',{width:600,height:600}),x=cv.getContext('2d'),top=field('input','Top text',MEMES[0][1]),bot=field('input','Bottom text',MEMES[0][2]),font=select('Font',['Impact','Arial','Georgia']),size=el('input',{type:'range',min:24,max:64,value:38,ariaLabel:'Text size'}),pos=el('input',{type:'range',min:0,max:200,value:0,ariaLabel:'Move text inward'}),col=el('input',{type:'color',value:'#ffffff',ariaLabel:'Text colour'}),bg=el('input',{type:'color',value:'#8057f5',ariaLabel:'Background colour'}),pic=el('input',{type:'file',accept:'image/*',ariaLabel:'Upload picture'});let img;
+ const draw=()=>{x.fillStyle=bg.value;x.fillRect(0,0,600,600);if(img){const s=Math.max(600/img.width,600/img.height);x.drawImage(img,(600-img.width*s)/2,(600-img.height*s)/2,img.width*s,img.height*s)}
+  x.font=`900 ${size.value}px ${font.value}`;x.textAlign='center';x.lineWidth=7;x.lineJoin='round';x.strokeStyle='#000';x.fillStyle=col.value;
+  [[top.value,70+ +pos.value],[bot.value,560- +pos.value]].forEach(([t,y])=>{x.strokeText(t,300,y,570);x.fillText(t,300,y,570)})};
+ [top,bot,font,size,pos,col,bg].forEach(e=>e.oninput=draw);
+ pic.onchange=()=>{if(!pic.files[0])return;const i=new Image();i.onload=()=>{img=i;draw()};i.src=URL.createObjectURL(pic.files[0])};
+ const file=()=>new Promise(r=>cv.toBlob(r));
+ v.append(...title('Meme Studio','Pick a Naija template or upload your picture.'),cv,el('div',{className:'row'},...MEMES.map(m=>button(m[0],()=>{top.value=m[1];bot.value=m[2];img=null;pic.value='';draw()}))),h2('Edit'),el('div',{className:'form'},pic,top,bot,font,el('label',{},'Text size',size),el('label',{},'Text position',pos),el('label',{},'Text colour ',col),el('label',{},'Background ',bg),
+ button('Download meme',async()=>{const data=await file();if(window.claude){const d=await window.claude.use('downloads');d?d.save({filename:'naija-meme.png',data}).catch(()=>{}):toast('Downloads are not available here')}else{const a=el('a',{href:URL.createObjectURL(data),download:'naija-meme.png'});a.click()}},'go'),
+ button('Share meme',async()=>{const files=[new File([await file()],'naija-meme.png',{type:'image/png'})];navigator.canShare?.({files})?navigator.share({files}).catch(()=>{}):toast('Download the meme, then share it')})));draw()},
+saved(v){
+ const s=field('input','Search saved content'),out=el('div');
+ const draw=()=>{out.textContent='';get('nsh').forEach((t,i)=>{if(t.toLowerCase().includes(s.value.toLowerCase()))out.append(card(t,{i}))});if(!out.firstChild)out.append(el('p',{textContent:'Nothing to show. Tap Save on any caption or hashtag set.'}))};
+ s.oninput=draw;v.append(...title('Saved content','Kept on this device. Tap text to edit.'),el('div',{className:'form'},s),out);draw()},
+history(v){
+ const h=get('nshH');v.append(...title('History','Your last 30 generated items.'),...h.map(t=>card(t)));
+ v.append(h.length?button('Clear history',b=>{if(b.textContent==='Tap again to clear'){put('nshH',[]);go('history')}else b.textContent='Tap again to clear'}):el('p',{textContent:'No history yet.'}))},
+invite(v){
+ const url=location.hostname.endsWith('github.io')?location.href.split('#')[0]:'';
+ const msg='Hey! 👋\n\nI just discovered Naija Status Hub, a platform that makes creating captions, hashtags, memes and promos easier.\n\nYou should check it out too!'+(url?'\n\nJoin here: '+url:'');
+ const soc=(n,i,fn)=>{const b=button('',fn);b.append(ic(i,'brands'),' '+n);return b};
+ v.append(...title('Invite Friends. Create Together.','Share Naija Status Hub with more creators.'),card(msg),el('div',{className:'row'},soc('WhatsApp','whatsapp',()=>wa(msg)),soc('Copy for TikTok','tiktok',()=>copy(msg)),soc('Copy for Instagram','instagram',()=>copy(msg))),el('p',{textContent:url?'':'Add your website link to the message before sending.'}))},
+settings(v){
+ v.append(...title('Settings','Your content stays in this browser.'),button('Delete all saved content and history',b=>{if(b.textContent==='Tap again to delete'){put('nsh',[]);put('nshH',[]);toast('Deleted');b.textContent='Deleted'}else b.textContent='Tap again to delete'}))}};
+const nav=$('#nav');
+const nb=(id,label,icon,fn,cls='')=>{const b=button('',fn,cls);b.dataset.id=id;b.title=label;b.append(ic(icon),el('span',{textContent:label}));return b};
+PAGES.forEach(([id,l,i],n)=>nav.append(nb(id,l,i,()=>go(id),n>3?'wide':'')));
+nav.append(nb('more','More','ellipsis',()=>nav.classList.toggle('open')),nb('fold','Collapse','angles-left',()=>document.body.classList.toggle('mini')));
+nav.querySelector('[data-id=more]').id='more';nav.querySelector('[data-id=fold]').id='fold';
+function go(id){const v=$('#view');v.textContent='';VIEWS[id](v);nav.classList.remove('open');[...nav.children].forEach(b=>b.classList.toggle('on',b.dataset.id===id));scrollTo(0,0)}
+go('home');
+</script></body></html>
